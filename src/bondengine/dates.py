@@ -10,8 +10,14 @@ def is_leap(year: int) -> bool:
     return _cal.isleap(year)
 
 
+_DIM = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+
+
 def days_in_month(year: int, month: int) -> int:
-    return _cal.monthrange(year, month)[1]
+    # Table lookup: calendar.monthrange also computes a weekday and was the #1 profile hotspot.
+    if month == 2 and _cal.isleap(year):
+        return 29
+    return _DIM[month]
 
 
 def is_month_end(d: date) -> bool:

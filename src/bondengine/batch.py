@@ -19,6 +19,7 @@ from typing import Callable, Sequence
 import numpy as np
 
 from .curve import DiscountCurve
+from .pricer import MAX_LOG10_GROWTH
 from .settlement import settle
 from .termsheet import Bond
 
@@ -189,7 +190,9 @@ def yield_from_dirty(book: Book, dirty: np.ndarray, guess: np.ndarray | None = N
 
     bad = ~(np.isfinite(dirty) & (dirty > 0))
     safe = np.where(bad, 1.0, dirty)
-    res = solve_decreasing_vec(fdf, safe, x0, -0.9 * m, np.ones(book.n), hi_limit=1e3)
+    tau_max = np.maximum.reduceat(book.taus, book.starts)
+    lo = np.maximum(-0.9 * m, m * (10.0 ** (-MAX_LOG10_GROWTH / np.maximum(tau_max, 1.0)) - 1.0))
+    res = solve_decreasing_vec(fdf, safe, x0, lo, np.ones(book.n), hi_limit=1e3)
     res.root[bad] = np.nan
     res.converged[bad] = False
     return res

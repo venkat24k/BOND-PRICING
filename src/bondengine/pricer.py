@@ -42,17 +42,25 @@ def price_derivatives(sb: SettledBond, y: float) -> tuple[float, float, float]:
     return p, d1, d2
 
 
+MAX_LOG10_GROWTH = 250.0  # keep (1+y/m)^-tau below 1e250: no float overflow anywhere in the bracket
+
+
+def yield_floor(m: float, tau_max: float) -> float:
+    """Lowest yield searched: (1 + y/m)^-tau_max <= 10^250. Shared with the batch pricer."""
+    return max(-0.9 * m, m * (10.0 ** (-MAX_LOG10_GROWTH / max(tau_max, 1.0)) - 1.0))
+
+
 def yield_from_dirty(sb: SettledBond, dirty: float, guess: float | None = None) -> SolverResult:
     if not dirty > 0.0 or not math.isfinite(dirty):
         raise SolverError(f"price must be positive and finite, got {dirty}")
     m = sb.compounding
-    x0 = guess if guess is not None else max(sb.bond.coupon_rate, 0.01)
+    x0 = guess if guess is not None else 0.05
 
     def fdf(y: float) -> tuple[float, float]:
         p, d1, _ = price_derivatives(sb, y)
         return p, d1
 
-    return solve_decreasing(fdf, dirty, x0=x0, lo=-0.9 * m, hi=1.0, hi_limit=1e3)
+    return solve_decreasing(fdf, dirty, x0=x0, lo=yield_floor(m, max(sb.taus)), hi=1.0, hi_limit=1e3)
 
 
 # ---- curve-based valuation ------------------------------------------------------------------

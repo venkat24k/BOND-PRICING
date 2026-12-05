@@ -113,11 +113,21 @@ def generate_periods(bond: Bond) -> tuple[Period, ...]:
     if fc is not None and fc == end_reg:  # first coupon == maturity: single period
         bounds, meta = [iss, mat], [(mat, True)]
 
+    # Consecutive dates of the regular grid bound regular periods (length exactly 1);
+    # only stub periods need the notional-period computation.
+    grid_set = set(inner)
+    grid_set.add(anchor)
+    if _on_grid(iss if backward else mat, anchor, step, eom):
+        grid_set.add(iss if backward else mat)
+    one = Fraction(1)
     periods = []
     for (s, e), (anc, bwd) in zip(zip(bounds[:-1], bounds[1:]), meta):
         if e <= s:
             raise ScheduleError(f"{bond.bond_id}: non-increasing schedule dates {s} -> {e}")
-        length = bond.frequency * icma_fraction(s, e, s, e, bond.frequency, eom, bwd, anc)
+        if anc == anchor and s in grid_set and e in grid_set:
+            length = one
+        else:
+            length = bond.frequency * icma_fraction(s, e, s, e, bond.frequency, eom, bwd, anc)
         periods.append(Period(s, e, cal.adjust(e, bdc), anc, bwd, length))
     return tuple(periods)
 
@@ -125,6 +135,8 @@ def generate_periods(bond: Bond) -> tuple[Period, ...]:
 def period_fraction(bond: Bond, p: Period, start: date, end: date) -> Fraction:
     """Year fraction of ``[start, end]`` within period ``p`` under the bond's day count."""
     if bond.day_count is DayCount.ACT_ACT_ICMA:
+        if start == p.accrual_start and end == p.accrual_end:
+            return p.length / bond.frequency  # whole period: L / f by definition
         return icma_fraction(
             start, end, p.accrual_start, p.accrual_end, bond.frequency, bond.end_of_month, p.backward, p.anchor
         )

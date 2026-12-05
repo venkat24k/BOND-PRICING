@@ -1,2 +1,1 @@
-def hello() -> str:
-    return "Hello from bondengine!"
+﻿"""bondengine: deterministic, high-throughput bond pricing."""
