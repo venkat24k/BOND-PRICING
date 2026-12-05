@@ -1,5 +1,7 @@
 # bondengine: a deterministic, high-throughput bond pricing engine
 
+[![ci](https://github.com/venkat24k/BOND-PRICING/actions/workflows/ci.yml/badge.svg)](https://github.com/venkat24k/BOND-PRICING/actions/workflows/ci.yml)
+
 Yubi Engineering Campus Challenge, **Problem 1: High-Precision Bond Pricing Engine**.
 Candidate: Venkata Krishnan G (23BCE1841)
 

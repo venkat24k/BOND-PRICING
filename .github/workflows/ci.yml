@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  native:
+    name: tests + one-command run (uv, locked)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.13"
+      - name: Test suite
+        run: uv run --locked pytest
+      - name: One-command end-to-end run (100k bonds, invariants, benchmarks)
+        run: uv run --locked bondengine run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: run-report
+          path: output/report.json
+
+  docker:
+    name: docker build + run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t yubi-bondengine .
+      - name: docker run (one-command pipeline)
+        run: docker run --rm yubi-bondengine
+      - name: Test suite inside the container
+        run: docker run --rm yubi-bondengine uv run --locked pytest

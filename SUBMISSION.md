@@ -1,7 +1,7 @@
 **Submission Header:** Problem 1: High-Precision Bond Pricing Engine
 **Candidate Name:** Venkata Krishnan G
 **Institution & Roll Identifier:** [College Name] | 23BCE1841
-**GitHub Repository Link:** [URL]
+**GitHub Repository Link:** https://github.com/venkat24k/BOND-PRICING
 **Target Commit Hash:** [SHA]
 
 ## 1. Problem Definition
