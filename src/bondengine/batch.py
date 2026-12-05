@@ -51,9 +51,61 @@ class Book:
         return np.add.reduceat(x, self.starts)
 
 
-def build_book(bonds: Sequence[Bond], settlements: Sequence[date] | date) -> Book:
+def build_book(bonds: Sequence[Bond], settlements: Sequence[date] | date, workers: int = 1) -> Book:
+    """Settle every bond and flatten the cash flows.
+
+    ``workers > 1`` shards the (pure-Python, CPU-bound) schedule construction across
+    processes. Shards are contiguous and merged in input order, so the resulting book -
+    and every downstream number - is bit-identical to the single-process build.
+    """
     if isinstance(settlements, date):
         settlements = [settlements] * len(bonds)
+    if len(settlements) != len(bonds):
+        raise ValueError("bonds and settlements differ in length")
+    if workers > 1 and len(bonds) >= 4 * workers:
+        return _build_parallel(list(bonds), list(settlements), workers)
+    return _build_serial(bonds, settlements)
+
+
+def _build_parallel(bonds: list[Bond], settlements: list[date], workers: int) -> Book:
+    from concurrent.futures import ProcessPoolExecutor
+
+    n = len(bonds)
+    bounds = [n * k // workers for k in range(workers + 1)]
+    chunks = [(bonds[a:b], settlements[a:b]) for a, b in zip(bounds, bounds[1:])]
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        parts = list(ex.map(_build_serial_args, chunks))
+    return merge_books(parts, bounds[:-1])
+
+
+def _build_serial_args(args: tuple[list[Bond], list[date]]) -> Book:
+    return _build_serial(*args)
+
+
+def merge_books(parts: Sequence[Book], offsets: Sequence[int]) -> Book:
+    counts = np.concatenate([p.counts for p in parts])
+    starts = np.zeros(counts.size, dtype=np.int64)
+    if counts.size:
+        starts[1:] = np.cumsum(counts)[:-1]
+    errors: dict[int, str] = {}
+    for p, off in zip(parts, offsets):
+        errors.update({k + off: v for k, v in p.errors.items()})
+    return Book(
+        [i for p in parts for i in p.bond_ids],
+        np.concatenate([p.index + off for p, off in zip(parts, offsets)]),
+        starts,
+        counts,
+        np.concatenate([p.amounts for p in parts]),
+        np.concatenate([p.taus for p in parts]),
+        np.concatenate([p.pay_ord for p in parts]),
+        np.concatenate([p.settle_ord for p in parts]),
+        np.concatenate([p.comp for p in parts]),
+        np.concatenate([p.accrued for p in parts]),
+        errors,
+    )
+
+
+def _build_serial(bonds: Sequence[Bond], settlements: Sequence[date]) -> Book:
     ids, idx, counts, amts, taus, pay, sord, comp, acc = [], [], [], [], [], [], [], [], []
     errors: dict[int, str] = {}
     for k, (b, s) in enumerate(zip(bonds, settlements, strict=True)):

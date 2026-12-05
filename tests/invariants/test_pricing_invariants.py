@@ -145,6 +145,15 @@ def test_batch_matches_reference_and_is_deterministic(curve):
     assert digest() == digest()
 
 
+def test_sharded_build_is_bitwise_identical(curve):
+    bonds = BONDS * 10
+    serial = batch.build_book(bonds, SETTLE)
+    shard = batch.build_book(bonds, SETTLE, workers=3)
+    for f in ("amounts", "taus", "accrued", "index", "starts", "counts", "pay_ord"):
+        assert np.array_equal(getattr(serial, f), getattr(shard, f)), f
+    assert serial.bond_ids == shard.bond_ids
+
+
 def test_solver_iteration_bound():
     sb = settle(BONDS[1], SETTLE)
     for y in (0.001, 0.05, 0.5):

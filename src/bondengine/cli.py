@@ -11,6 +11,7 @@ import argparse
 import dataclasses
 import hashlib
 import json
+import os
 import platform
 import sys
 import time
@@ -60,7 +61,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     else:
         book_path = out / f"book_n{args.n}_s{args.seed}.jsonl"
         t = time.perf_counter()
-        write_jsonl(generate(args.n, args.seed, valuation), book_path, malformed_every=args.malformed_every)
+        write_jsonl(generate(args.n, args.seed, valuation, workers=args.workers), book_path,
+                    malformed_every=args.malformed_every)
         log(f"[1/6] generated synthetic out-of-sample book -> {book_path} ({time.perf_counter() - t:.2f}s)")
 
     curve, quotes = _load_curve(Path(args.curve) if args.curve else DEFAULT_CURVE_FILE, valuation)
@@ -71,10 +73,17 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     build_cashflows.cache_clear()
     t = time.perf_counter()
-    book = batch.build_book(lb.bonds, lb.settlements)
+    book = batch.build_book(lb.bonds, lb.settlements, workers=args.workers)
     t_build = time.perf_counter() - t
-    log(f"[3/6] schedules + settlement for {book.n} bonds, {book.amounts.size} cash flows ({t_build:.2f}s); "
-        f"{len(book.errors)} isolated errors")
+    log(f"[3/6] schedules + settlement for {book.n} bonds, {book.amounts.size} cash flows ({t_build:.2f}s, "
+        f"{args.workers} worker(s)); {len(book.errors)} isolated errors")
+    if args.workers > 1 and args.verify_sharding:
+        serial = batch.build_book(lb.bonds[:5000], lb.settlements[:5000])
+        shard = batch.build_book(lb.bonds[:5000], lb.settlements[:5000], workers=args.workers)
+        same = all(np.array_equal(getattr(serial, f), getattr(shard, f)) for f in ("amounts", "taus", "accrued", "index"))
+        sharding_check = ("sharded build == serial build (bitwise)", same, "5000-bond prefix")
+    else:
+        sharding_check = None
 
     ytm_q, px_q = lb.ytm[book.index], lb.clean_price[book.index]
     t = time.perf_counter()
@@ -141,6 +150,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     h1 = _hash(res)
     h2 = _hash(batch.analyze_book(book, ytm=ytm_q, clean_price=px_q, curve=curve))
     checks.append(("deterministic (bitwise identical rerun)", h1 == h2, h1[:16]))
+    if sharding_check:
+        checks.append(sharding_check)
 
     log("[5/6] invariant verification")
     for name, passed, detail in checks:
@@ -236,6 +247,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--out", default="output")
     r.add_argument("--parity-sample", type=int, default=2000)
     r.add_argument("--malformed-every", type=int, default=1000, help="inject an adversarial record every k lines (0=off)")
+    r.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1),
+                   help="processes for schedule construction (default: cores, max 8)")
+    r.add_argument("--no-verify-sharding", dest="verify_sharding", action="store_false")
     r.set_defaults(fn=cmd_run)
 
     q = sub.add_parser("price", help="full analytics for one bond")

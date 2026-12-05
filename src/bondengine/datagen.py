@@ -45,7 +45,7 @@ class Sample:
     true_yield: np.ndarray  # generator's hidden yield (for recovery checks)
 
 
-def generate(n: int, seed: int, valuation: date) -> Sample:
+def generate(n: int, seed: int, valuation: date, workers: int = 1) -> Sample:
     rng = np.random.default_rng(seed)
     names = list(PROFILES)
     bonds: list[Bond] = []
@@ -95,7 +95,7 @@ def generate(n: int, seed: int, valuation: date) -> Sample:
     settlements = [valuation] * n
     true_y = np.round(rng.uniform(0.03, 0.16, n), 6)
     by_price = rng.random(n) < 0.5
-    book = batch.build_book(bonds, settlements)
+    book = batch.build_book(bonds, settlements, workers=workers)
     clean = np.full(n, np.nan)
     if book.n:
         p = batch.dirty_from_yield(book, true_y[book.index]) - book.accrued
