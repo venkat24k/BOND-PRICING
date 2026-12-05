@@ -1,0 +1,29 @@
+[project]
+name = "bondengine"
+version = "1.0.0"
+description = "Deterministic, high-throughput fixed-income bond pricing engine"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+authors = [{ name = "Venkata Krishnan G" }]
+# Exact pins: the build must be bit-for-bit reproducible. uv.lock pins the transitive graph with hashes.
+dependencies = [
+    "numpy==2.5.5",
+    "pydantic==2.14.4",
+]
+
+[project.scripts]
+bondengine = "bondengine.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "hypothesis==6.170.28",
+    "pytest==9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
