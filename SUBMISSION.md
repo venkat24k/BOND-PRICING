@@ -1,8 +1,8 @@
 **Submission Header:** Problem 1: High-Precision Bond Pricing Engine
 **Candidate Name:** Venkata Krishnan G
-**Institution & Roll Identifier:** [College Name] | 23BCE1841
+**Institution & Roll Identifier:** Vellore Institute of Technology, Chennai | 23BCE1841
 **GitHub Repository Link:** https://github.com/venkat24k/BOND-PRICING
-**Target Commit Hash:** [SHA]
+**Target Commit Hash:** ef02e6c (last code commit, CI-verified; the only later commit fills in this header)
 
 ## 1. Problem Definition
 Price bonds, and their risk measures, exactly, deterministically and at volume, given a term sheet, market data and a settlement date. Correctness depends on conventions: day count, calendars, stubs, end-of-month rules and ex-coupon dates. "Price elasticity" is read as yield elasticity, (dP/P)/(dy/y).

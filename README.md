@@ -142,4 +142,4 @@ Every quote carries either `"ytm"` or `"clean_price"`. All amounts are expressed
 - Bonds with embedded options (callable, putable) and floating-rate notes are out of scope.
 - The `IN` calendar covers only fixed-date holidays. Exchange lunar holidays must be loaded with `register_calendar`.
 - For a single-period bond, Excel switches to simple-interest pricing in the final period. This engine compounds throughout, following ICMA, so its results differ from Excel there by design.
-- The Dockerfile has not been built on the author's machine, which has no Docker. The `uv --locked` path is the verified one.
+- The Docker image is built and run on every push by GitHub Actions (`.github/workflows/ci.yml`). The author's own machine has no Docker.
