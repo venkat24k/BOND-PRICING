@@ -170,7 +170,7 @@ def key_rate_durations(sb: SettledBond, curve: DiscountCurve, z: float, bump: fl
             continue
         up = dirty_from_curve(sb, curve.key_rate_bump(i, bump), z)
         dn = dirty_from_curve(sb, curve.key_rate_bump(i, -bump), z)
-        out[float(t)] = -(up - dn) / (2 * bump * p0)
+        out[float(t)] = -(up - dn) / (2 * bump * p0) + 0.0  # +0.0 normalises -0.0 for pillars beyond maturity
     return out
 
 

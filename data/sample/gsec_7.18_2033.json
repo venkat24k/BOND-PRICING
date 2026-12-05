@@ -1,0 +1,10 @@
+{
+  "bond_id": "IN-GSEC-7.18-2033",
+  "issue_date": "2023-08-14",
+  "maturity_date": "2033-08-14",
+  "coupon_rate": 0.0718,
+  "frequency": 2,
+  "day_count": "30/360 BOND",
+  "calendar": "IN",
+  "business_day_convention": "FOLLOWING"
+}
